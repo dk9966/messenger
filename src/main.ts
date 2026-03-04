@@ -61,7 +61,14 @@ function createWindow(): void {
 
   mainWindow.loadFile(path.join(__dirname, '..', 'src', 'renderer', 'index.html'));
 
+  mainWindow.webContents.on('console-message', (_e, _level, message) => {
+    if (message.startsWith('[PiP]')) console.log('renderer:', message);
+  });
+
   mainWindow.webContents.on('did-attach-webview', (_, webContents) => {
+    webContents.on('console-message', (_e, _level, message) => {
+      if (message.startsWith('[PiP]')) console.log('webview:', message);
+    });
     webContents.setWindowOpenHandler(({ url }) => {
       const isFacebookURL =
         !url ||
@@ -89,6 +96,39 @@ function createWindow(): void {
       });
     });
   });
+
+  let pipTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const enterPiP = () => {
+    console.log('[PiP] main: sending pip-enter');
+    mainWindow.webContents.send('pip-enter');
+  };
+  const exitPiP = () => {
+    console.log('[PiP] main: sending pip-exit');
+    mainWindow.webContents.send('pip-exit');
+  };
+
+  mainWindow.on('blur', () => {
+    console.log('[PiP] main: blur');
+    pipTimer = setTimeout(() => {
+      const anyFocused = BrowserWindow.getAllWindows().some((w) => w.isFocused());
+      console.log('[PiP] main: blur debounce fired, anyFocused=' + anyFocused);
+      if (!anyFocused) {
+        enterPiP();
+      }
+    }, 300);
+  });
+
+  mainWindow.on('focus', () => {
+    console.log('[PiP] main: focus');
+    if (pipTimer) { clearTimeout(pipTimer); pipTimer = null; }
+    exitPiP();
+  });
+
+  mainWindow.on('hide', () => { console.log('[PiP] main: hide'); enterPiP(); });
+  mainWindow.on('minimize', () => { console.log('[PiP] main: minimize'); enterPiP(); });
+  mainWindow.on('show', () => { console.log('[PiP] main: show'); exitPiP(); });
+  mainWindow.on('restore', () => { console.log('[PiP] main: restore'); exitPiP(); });
 }
 
 app.whenReady().then(() => {
