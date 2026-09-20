@@ -7,4 +7,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   showLinkContextMenu: (linkURL: string) => ipcRenderer.send('show-link-context-menu', linkURL),
   onPiPEnter: (callback: () => void) => ipcRenderer.on('pip-enter', callback),
   onPiPExit: (callback: () => void) => ipcRenderer.on('pip-exit', callback),
+  onPiPTestVideo: (callback: () => void) => ipcRenderer.on('pip-inject-test-video', callback),
 });

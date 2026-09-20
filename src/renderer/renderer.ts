@@ -5,6 +5,7 @@ interface ElectronAPI {
   showLinkContextMenu: (linkURL: string) => void;
   onPiPEnter: (callback: () => void) => void;
   onPiPExit: (callback: () => void) => void;
+  onPiPTestVideo: (callback: () => void) => void;
 }
 
 const api = (window as unknown as { electronAPI: ElectronAPI }).electronAPI;
@@ -138,4 +139,38 @@ api.onPiPEnter(() => {
 
 api.onPiPExit(() => {
   webview.executeJavaScript(PIP_EXIT_SCRIPT, true);
+});
+
+const PIP_TEST_VIDEO_SCRIPT = `(function() {
+  if (document.getElementById('__pip_test_video')) return;
+  var canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 360;
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0084ff';
+  ctx.fillRect(0, 0, 640, 360);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 48px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('PiP Test', 320, 180);
+  var stream = canvas.captureStream(30);
+  var video = document.createElement('video');
+  video.id = '__pip_test_video';
+  video.srcObject = stream;
+  video.muted = true;
+  video.style.position = 'fixed';
+  video.style.bottom = '0';
+  video.style.right = '0';
+  video.style.width = '1px';
+  video.style.height = '1px';
+  video.style.opacity = '0.01';
+  document.body.appendChild(video);
+  video.play();
+  console.log('[PiP] webview: test video injected');
+})()`;
+
+api.onPiPTestVideo(() => {
+  console.log('[PiP] renderer: injecting test video');
+  webview.executeJavaScript(PIP_TEST_VIDEO_SCRIPT, true);
 });
